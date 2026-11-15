@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" fill="none">
+  <rect width="240" height="300" fill="#232c1b"/>
+  <circle cx="120" cy="102" r="44" fill="#3c4530" stroke="#bfbe92" stroke-width="2.5"/>
+  <path d="M44 252 C44 196, 80 168, 120 168 C160 168, 196 196, 196 252" fill="#3c4530" stroke="#bfbe92" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="120" cy="102" r="56" stroke="#bfbe92" stroke-width="1" stroke-dasharray="4 4" opacity="0.5"/>
+  <text x="120" y="278" fill="#f5f2eb" font-family="Montserrat, sans-serif" font-size="11" font-weight="600" letter-spacing="2" text-anchor="middle">COLOCAR SUA FOTO</text>
+</svg>
