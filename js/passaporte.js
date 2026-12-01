@@ -186,8 +186,10 @@
     if (!iframe) return;
 
     localStorage.removeItem('cs_wedding_youtube_id');
-    const officialEmbedUrl = 'https://www.youtube.com/embed/TTgjXncCJoY?enablejsapi=1&rel=0';
-    if (!iframe.src || !iframe.src.includes('TTgjXncCJoY')) {
+    const isHttpOrigin = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    const originParam = isHttpOrigin ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
+    const officialEmbedUrl = `https://www.youtube.com/embed/TTgjXncCJoY?enablejsapi=1&rel=0${originParam}`;
+    if (!iframe.src || !iframe.src.includes('TTgjXncCJoY') || (isHttpOrigin && !iframe.src.includes('origin='))) {
       iframe.src = officialEmbedUrl;
     }
 
@@ -579,42 +581,102 @@
       }, { passive: true });
     });
 
-    // Gerenciador da Cabine do Avião (Várias Cabines Paginadas com Setas Anterior / Seguinte)
-    const CABIN_STORAGE_KEY = 'cs_cabin_passengers_v1';
+    // =========================================================================
+    // GERENCIADOR DA CABINE DO AVIÃO & SINCRONIZAÇÃO EM TEMPO REAL (FIREBASE RTDB)
+    // =========================================================================
+    const FIREBASE_DB_URL = 'https://convite-especial-a9981-default-rtdb.firebaseio.com';
+    const CABIN_STORAGE_KEY = 'cs_cabin_passengers_v2';
     const SEATS_PER_CABIN = 16; // 4 fileiras de 4 assentos por cabine
     let currentCabinPage = 0;
+    let localPassengers = [];
+
+    // Carrega passageiros do cache local primeiro para resposta instantânea
+    try {
+      const raw = localStorage.getItem(CABIN_STORAGE_KEY);
+      localPassengers = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(localPassengers)) localPassengers = [];
+    } catch (e) {
+      localPassengers = [];
+    }
 
     function getConfirmedPassengers() {
-      try {
-        const raw = localStorage.getItem(CABIN_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (e) {
-        return [];
-      }
+      return localPassengers;
     }
 
     function getTotalCabins(passengerCount) {
-      // Pelo menos 10 cabines disponíveis para navegar (ou mais conforme confirmações)
       return Math.max(10, Math.ceil((passengerCount + 4) / SEATS_PER_CABIN));
     }
 
-    function addConfirmedPassenger(guestName, ceremonyLabel) {
-      const list = getConfirmedPassengers();
-      const cleanName = guestName.trim();
+    // Normaliza resposta do Firebase (objeto com push keys ou array)
+    function parseFirebasePassengers(data) {
+      if (!data) return [];
+      if (Array.isArray(data)) {
+        return data.filter(item => item && (item.fullName || item.shortName));
+      }
+      if (typeof data === 'object') {
+        const list = Object.keys(data).map(key => data[key]);
+        return list.filter(item => item && (item.fullName || item.shortName));
+      }
+      return [];
+    }
+
+    // Busca passageiros atualizados do Firebase
+    let isFetchingPassengers = false;
+    async function syncPassengersFromFirebase() {
+      if (isFetchingPassengers) return;
+      isFetchingPassengers = true;
+      try {
+        const resp = await fetch(`${FIREBASE_DB_URL}/passengers.json`, {
+          cache: 'no-cache'
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          const remoteList = parseFirebasePassengers(data);
+          remoteList.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+          localPassengers = remoteList;
+          try {
+            localStorage.setItem(CABIN_STORAGE_KEY, JSON.stringify(localPassengers));
+          } catch (e) {}
+          renderAirplaneCabin();
+        }
+      } catch (e) {
+        // Fallback gracioso
+      } finally {
+        isFetchingPassengers = false;
+      }
+    }
+
+    // Adiciona passageiro no Firebase e localmente
+    async function addConfirmedPassenger(guestName, ceremonyLabel) {
+      const cleanName = (guestName || '').trim();
       if (!cleanName) return;
       const firstName = cleanName.split(/\s+/)[0].toUpperCase();
-      list.push({
+      const newPax = {
         fullName: cleanName,
         shortName: firstName,
         ceremony: ceremonyLabel,
         ts: Date.now()
-      });
+      };
+
+      // Atualização otimista imediata na interface
+      localPassengers.push(newPax);
       try {
-        localStorage.setItem(CABIN_STORAGE_KEY, JSON.stringify(list));
+        localStorage.setItem(CABIN_STORAGE_KEY, JSON.stringify(localPassengers));
       } catch (e) {}
-      currentCabinPage = Math.floor((list.length - 1) / SEATS_PER_CABIN);
+      currentCabinPage = Math.floor((localPassengers.length - 1) / SEATS_PER_CABIN);
       renderAirplaneCabin();
+
+      // Salva no Firebase Realtime Database
+      try {
+        await fetch(`${FIREBASE_DB_URL}/passengers.json`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newPax)
+        });
+        syncPassengersFromFirebase();
+      } catch (err) {
+        console.warn('Erro ao sincronizar passageiro com Firebase:', err);
+      }
     }
 
     function renderAirplaneCabin() {
@@ -659,10 +721,11 @@
           const seatCode = `${r}${cols[c]}`;
           const pax = passengers[seatIdx];
           if (pax) {
+            const guestDisplay = pax.shortName || pax.fullName || seatCode;
             html += `
-              <div class="seat-unit is-occupied" title="Assento ${seatCode} · Ocupado">
+              <div class="seat-unit is-occupied" title="Assento ${seatCode} · ${pax.fullName || ''} (Confirmado)">
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M5 20c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"/></svg>
-                <span>${seatCode}</span>
+                <span>${guestDisplay}</span>
               </div>`;
           } else {
             html += `
@@ -699,6 +762,84 @@
     }
 
     renderAirplaneCabin();
+    syncPassengersFromFirebase();
+
+    // Sincronização em tempo real via Server-Sent Events (SSE)
+    if (typeof window !== 'undefined' && 'EventSource' in window) {
+      try {
+        const esPassengers = new EventSource(`${FIREBASE_DB_URL}/passengers.json`);
+        esPassengers.addEventListener('put', () => syncPassengersFromFirebase());
+        esPassengers.addEventListener('patch', () => syncPassengersFromFirebase());
+      } catch (e) {}
+    }
+    setInterval(syncPassengersFromFirebase, 8000);
+
+    // =========================================================================
+    // CONTADOR DE ACESSOS / VISITAS EM TEMPO REAL
+    // =========================================================================
+    function updateVisitorUI(count) {
+      const visitorEl = document.getElementById('cabinVisitorCountText');
+      if (!visitorEl) return;
+      if (typeof count !== 'number' || isNaN(count) || count <= 0) {
+        visitorEl.textContent = '1 ACESSO AO CONVITE';
+        return;
+      }
+      visitorEl.textContent = count === 1 ? '1 ACESSO AO CONVITE' : `${count} ACESSOS AO CONVITE`;
+    }
+
+    async function initRealtimeVisitorCounter() {
+      let currentVisits = 0;
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/stats/visits.json`);
+        if (res.ok) {
+          const val = await res.json();
+          currentVisits = typeof val === 'number' ? val : (parseInt(val, 10) || 0);
+        }
+      } catch (e) {}
+
+      const sessionKey = 'cs_wedding_visit_counted_v1';
+      if (!sessionStorage.getItem(sessionKey)) {
+        sessionStorage.setItem(sessionKey, '1');
+        currentVisits = (currentVisits || 0) + 1;
+        try {
+          await fetch(`${FIREBASE_DB_URL}/stats/visits.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(currentVisits)
+          });
+        } catch (e) {}
+      }
+
+      updateVisitorUI(currentVisits || 1);
+
+      if (typeof window !== 'undefined' && 'EventSource' in window) {
+        try {
+          const esVisits = new EventSource(`${FIREBASE_DB_URL}/stats/visits.json`);
+          esVisits.addEventListener('put', (e) => {
+            try {
+              const parsed = JSON.parse(e.data);
+              if (parsed && typeof parsed.data === 'number') {
+                updateVisitorUI(parsed.data);
+              } else if (typeof parsed === 'number') {
+                updateVisitorUI(parsed);
+              }
+            } catch (err) {}
+          });
+        } catch (e) {}
+      }
+
+      setInterval(async () => {
+        try {
+          const r = await fetch(`${FIREBASE_DB_URL}/stats/visits.json`);
+          if (r.ok) {
+            const v = await r.json();
+            if (typeof v === 'number') updateVisitorUI(v);
+          }
+        } catch (e) {}
+      }, 12000);
+    }
+
+    initRealtimeVisitorCounter();
 
     // Submissão dos Formulários de Confirmação (Computa bonequinho na cabine do avião ao confirmar presença)
     document.querySelectorAll('.rsvp-boarding-form').forEach((form) => {
@@ -706,7 +847,7 @@
       form.addEventListener('submit', (e) => {
         e.preventDefault();
         const nameInput = form.querySelector('.guest-name-sync');
-        const selectAttend = form.querySelector('select');
+        const selectAttend = form.querySelector('#guestAttend') || form.querySelector('select[name="guestAttend"]') || form.querySelector('select');
         const ceremonySelect = form.querySelector('#guestCeremony');
         const resultBox = form.querySelector('.boarding-pass-result');
 
@@ -723,10 +864,22 @@
           addConfirmedPassenger(name, ceremony);
         }
 
-        const statusLabel = isPresent ? 'PRESENÇA CONFIRMADA · ASSENTO RESERVADO ✓' : 'AUSÊNCIA COMUNICADA';
-        const waText = isPresent
-          ? `Olá Sharon & Carlos! Aqui é *${name}*. Minha *Presença está Confirmada* para o casamento (${ceremony})!`
-          : `Olá Sharon & Carlos! Aqui é *${name}*. Infelizmente não poderei estar presente (${ceremony}), mas envio todo meu carinho e felicitações!`;
+        const statusLabel = isPresent ? 'PRESENÇA CONFIRMADA COM SUCESSO ✓' : 'AUSÊNCIA COMUNICADA';
+        const messageInput = form.querySelector('textarea');
+        const userMsg = messageInput && messageInput.value ? messageInput.value.trim() : '';
+        const msgSuffix = userMsg ? `\n\n*Mensagem de Carinho:*\n"${userMsg}"` : '';
+
+                const waText = form.id === 'guestMessageOnlyForm'
+          ? `Olá Sharon & Carlos! Aqui é *${name}* (Padrinho / Madrinha).
+
+Estou muito feliz e honrado(a) em estar no altar com vocês!${msgSuffix}`
+          : (isPresent
+            ? `Olá Sharon & Carlos! Aqui é *${name}*.
+
+Minha *Presença está Confirmada* na celebração!${msgSuffix}`
+            : `Olá Sharon & Carlos! Aqui é *${name}*.
+
+Infelizmente *não poderei estar presente* na celebração, mas envio todo o meu carinho!${msgSuffix}`);
 
         const waUrl = `https://wa.me/${CONFIG.whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent(waText)}`;
 
@@ -777,6 +930,12 @@
     const openHotelBtn = document.getElementById('openHotelModalBtn');
     if (openHotelBtn && hotelModal) {
       openHotelBtn.addEventListener('click', () => hotelModal.classList.add('is-open'));
+    }
+
+    const hotelModalCivil = document.getElementById('hotelModalCivil');
+    const openHotelCivilBtn = document.getElementById('openHotelModalCivilBtn');
+    if (openHotelCivilBtn && hotelModalCivil) {
+      openHotelCivilBtn.addEventListener('click', () => hotelModalCivil.classList.add('is-open'));
     }
 
     document.querySelectorAll('.copy-hashtag-btn, #copyHashtagBtn').forEach((btn) => {
@@ -842,7 +1001,7 @@
       });
     });
 
-    const observedSections = document.querySelectorAll('#modelo-1, #boas-vindas, #manual-convidados, #etapa-civil, #dresscode-civil, #local-civil, #passaporte-civil, #etapa-religioso, #modelo-4, #modelo-3, #passaporte-religioso, #modelo-6');
+    const observedSections = document.querySelectorAll('#modelo-1, #boas-vindas, #manual-convidados, #etapa-civil, #local-civil, #etapa-religioso, #modelo-3, #passaporte-religioso');
     const navObserver = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
@@ -857,6 +1016,172 @@
     observedSections.forEach((sec) => navObserver.observe(sec));
   }
 
+  // 11. Gerador de Arte Resumida A4 em JPEG (Botão "BAIXAR CONVITE")
+  function initDownloadConviteJpg() {
+    const btn = document.getElementById('btnDownloadConviteJpg');
+    if (!btn) return;
+
+    btn.addEventListener('click', () => {
+      const W = 1240;
+      const H = 1754; // Proporção exata A4
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // Fundo Pergaminho Creme Suave
+      ctx.fillStyle = '#f5f1e6';
+      ctx.fillRect(0, 0, W, H);
+
+      // Faixa Superior Verde Oliva
+      ctx.fillStyle = '#25331f';
+      ctx.fillRect(0, 0, W, 370);
+
+      // Faixa Inferior Verde Oliva (mais alta para não encostar nas linhas da borda)
+      ctx.fillStyle = '#25331f';
+      ctx.fillRect(0, H - 170, W, 170);
+
+      // Moldura Externa & Interna Dourado Suave / Creme
+      ctx.strokeStyle = '#c8b27c';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(36, 36, W - 72, H - 72);
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(50, 50, W - 100, H - 100);
+
+      // Textos da Faixa Superior
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#d4be8d';
+      ctx.font = '600 22px Montserrat, Arial, sans-serif';
+      ctx.fillText('CONVITE DIGITAL · CASAMENTO CIVIL & RELIGIOSO', W / 2, 115);
+
+      ctx.fillStyle = '#f5f2eb';
+      ctx.font = '600 84px Cinzel, Georgia, serif';
+      ctx.fillText('SHARON & CARLOS', W / 2, 225);
+
+      ctx.fillStyle = '#d4be8d';
+      ctx.font = '700 26px Montserrat, Arial, sans-serif';
+      ctx.fillText('08 DE MAIO (SP)  ·  15 DE MAIO DE 2027 (SC)', W / 2, 295);
+
+      // Citação / Boas-vindas
+      ctx.fillStyle = '#3c4a35';
+      ctx.font = 'italic 26px Georgia, serif';
+      ctx.fillText('"Gostaríamos muito da sua presença para celebrar conosco', W / 2, 445);
+      ctx.fillText('esse momento único e abençoado!"', W / 2, 483);
+
+      // Helper para quebrar texto respeitando margens com folga
+      function drawWrappedLine(text, x, startY, maxWidth, lineHeight) {
+        const words = text.split(' ');
+        let line = '';
+        let curY = startY;
+        for (let i = 0; i < words.length; i++) {
+          const testLine = line + (line ? ' ' : '') + words[i];
+          if (ctx.measureText(testLine).width > maxWidth && line) {
+            ctx.fillText(line, x, curY);
+            line = words[i];
+            curY += lineHeight;
+          } else {
+            line = testLine;
+          }
+        }
+        if (line) {
+          ctx.fillText(line, x, curY);
+          curY += lineHeight;
+        }
+        return curY;
+      }
+
+      // Helper para desenhar blocos estruturados com quebra automática de margem
+      function drawSection(y, title, lines) {
+        ctx.fillStyle = '#25331f';
+        ctx.font = '700 24px Montserrat, Arial, sans-serif';
+        ctx.fillText(title, W / 2, y);
+
+        // Linha divisória
+        ctx.strokeStyle = 'rgba(37, 51, 31, 0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - 180, y + 16);
+        ctx.lineTo(W / 2 + 180, y + 16);
+        ctx.stroke();
+
+        let curY = y + 54;
+        const maxTextWidth = W - 220; // Margem segura de 110px em cada lado
+        lines.forEach((item) => {
+          ctx.fillStyle = item.bold ? '#1b2416' : '#3c4a35';
+          ctx.font = (item.bold ? '700 ' : '500 ') + (item.size || 24) + 'px Montserrat, Arial, sans-serif';
+          curY = drawWrappedLine(item.text, W / 2, curY, maxTextWidth, item.gap || 34);
+        });
+        return curY;
+      }
+
+      // 1. Casamento Religioso (no topo, acompanhando o convite)
+      drawSection(565, 'CASAMENTO RELIGIOSO (15/05/2027 · 15H)', [
+        { text: 'FIORELLINO CASA DE EVENTOS · Cocal do Sul / Criciúma - SC', bold: true, size: 23, gap: 36 },
+        { text: '10h Entrada Liberada · 15h Recepção · 16h Cerimônia · 19h Jantar · 21h Festa · 00h Encerramento · 02h Finalização', size: 20, gap: 32 }
+      ]);
+
+      // 2. Casamento Civil
+      drawSection(805, 'CASAMENTO CIVIL (08/05/2027 · 18H)', [
+        { text: 'DOMANI BY PREMIUM · Brooklin, São Paulo - SP', bold: true, size: 23, gap: 36 },
+        { text: '17h30 Entrada · 18h Recepção · 20h Finger Food · 22h Festa · 00h Encerramento', size: 20, gap: 32 },
+        { text: 'Traje: Esporte Fino (Paleta aberta, exceto branco/off-white)', size: 20, gap: 32 }
+      ]);
+
+      // 3. Traje / Dress Code Religioso
+      drawSection(1045, 'TRAJE · SOCIAL / ESPORTE FINO (RELIGIOSO)', [
+        { text: 'O traje oficial sugerido para os convidados é o Social / Esporte Fino.', bold: true, size: 21, gap: 34 },
+        { text: 'Cores reservadas (não usar): Branco/Off-white (Noiva), Marsala (Noivo), Marrom e Verde Oliva (Madrinhas) e Bege (Padrinhos).', size: 20, gap: 32 },
+        { text: 'Demais cores estão totalmente liberadas!', size: 20, gap: 32 }
+      ]);
+
+      // 4. Site & Lista de Presentes (centralizado no espaço inferior, sem confirmação de presença)
+      drawSection(1345, 'SITE & LISTA DE PRESENTES', [
+        { text: 'Site dos Noivos: sites.icasei.com.br/carlosesharon', bold: true, size: 23, gap: 38 },
+        { text: 'Presentes (Chave PIX): sharonecarlos2027@gmail.com', size: 22, gap: 36 }
+      ]);
+
+      // Rodapé Faixa Verde Oliva (bem acima das linhas da borda em H-50)
+      ctx.fillStyle = '#d4be8d';
+      ctx.font = '700 22px Montserrat, Arial, sans-serif';
+      ctx.fillText('SHARON & CARLOS  ·  CASAMENTO CIVIL & RELIGIOSO 2027', W / 2, H - 114);
+      ctx.fillStyle = 'rgba(245, 242, 235, 0.85)';
+      ctx.font = '500 18px Montserrat, Arial, sans-serif';
+      ctx.fillText('08/05/2027 (São Paulo - SP)  ·  15/05/2027 (Cocal do Sul / Criciúma - SC)', W / 2, H - 78);
+
+      // Gerar JPEG via toBlob (mais confiável) e disparar download + modal de prévia
+      const triggerDownload = (href) => {
+        const link = document.createElement('a');
+        link.download = 'convite-civil-e-religioso-sharon-carlos.jpg';
+        link.href = href;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        const modal = document.getElementById('convitePreviewModal');
+        const img = document.getElementById('convitePreviewImg');
+        const dlLink = document.getElementById('convitePreviewDownloadLink');
+        if (modal && img && dlLink) {
+          img.src = href;
+          dlLink.href = href;
+          modal.classList.add('is-open');
+        }
+      };
+
+      if (canvas.toBlob) {
+        canvas.toBlob((blob) => {
+          if (blob) {
+            const url = URL.createObjectURL(blob);
+            triggerDownload(url);
+          } else {
+            triggerDownload(canvas.toDataURL('image/jpeg', 0.94));
+          }
+        }, 'image/jpeg', 0.94);
+      } else {
+        triggerDownload(canvas.toDataURL('image/jpeg', 0.94));
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     initQrCode();
     initPassportGate();
@@ -867,6 +1192,7 @@
     initInteractions();
     initModals();
     initScrollObservers();
+    initDownloadConviteJpg();
     updateCountdowns();
     setInterval(updateCountdowns, 1000);
   });

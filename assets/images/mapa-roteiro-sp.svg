@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 880" width="100%" height="auto" style="display:block; border-radius:14px; overflow:hidden;">
+  <defs>
+    <linearGradient id="bgSP" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#182115" />
+      <stop offset="50%" stop-color="#222e1f" />
+      <stop offset="100%" stop-color="#172014" />
+    </linearGradient>
+    <linearGradient id="cardSP" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#293825" />
+      <stop offset="100%" stop-color="#1e2a1b" />
+    </linearGradient>
+    <linearGradient id="destSP" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#35472f" />
+      <stop offset="100%" stop-color="#24311f" />
+    </linearGradient>
+  </defs>
+
+  <!-- Main Frame -->
+  <rect x="2" y="2" width="516" height="876" rx="14" fill="url(#bgSP)" stroke="#8f7748" stroke-width="1.8" stroke-opacity="0.55"/>
+
+  <!-- Subtle topographic contours -->
+  <path d="M0,180 Q130,145 260,185 T520,165" fill="none" stroke="#8f7748" stroke-width="0.7" stroke-opacity="0.14"/>
+  <path d="M0,430 Q150,390 280,435 T520,410" fill="none" stroke="#8f7748" stroke-width="0.7" stroke-opacity="0.14"/>
+  <path d="M0,670 Q140,635 290,680 T520,650" fill="none" stroke="#8f7748" stroke-width="0.7" stroke-opacity="0.14"/>
+
+  <!-- Centered Vertical Route Spine -->
+  <line x1="260" y1="106" x2="260" y2="790" stroke="#d4be8d" stroke-width="2" stroke-dasharray="6,6" stroke-opacity="0.6"/>
+
+  <!-- Header Banner (Centered) -->
+  <g transform="translate(26, 26)">
+    <rect x="0" y="0" width="468" height="66" rx="12" fill="rgba(212,190,141,0.09)" stroke="#d4be8d" stroke-opacity="0.38" stroke-width="1.2"/>
+    <text x="234" y="29" fill="#f3e5be" font-family="'Cinzel', Georgia, serif" font-size="15.5" font-weight="700" text-anchor="middle" letter-spacing="1.8">ROTEIRO ILUSTRATIVO DE VIAGEM</text>
+    <text x="234" y="50" fill="#c9a86a" font-family="'Montserrat', Arial, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle" letter-spacing="1.4">SANTA CATARINA  ➔  SÃO PAULO</text>
+  </g>
+
+  <!-- ==================== PASSO 1: SANTA CATARINA ==================== -->
+  <g transform="translate(26, 114)">
+    <rect x="0" y="16" width="468" height="112" rx="12" fill="url(#cardSP)" stroke="#8f7748" stroke-opacity="0.45" stroke-width="1.2"/>
+    <rect x="174" y="3" width="120" height="24" rx="12" fill="#8f7748"/>
+    <text x="234" y="19" fill="#ffffff" font-family="'Montserrat', Arial, sans-serif" font-size="10.5" font-weight="800" text-anchor="middle" letter-spacing="1.2">PASSO 01</text>
+
+    <text x="234" y="54" fill="#f3e5be" font-family="'Cinzel', Georgia, serif" font-size="15" font-weight="700" text-anchor="middle" letter-spacing="1">ORIGEM · SANTA CATARINA (SC)</text>
+    <text x="234" y="80" fill="#ebe6da" font-family="'Montserrat', Arial, sans-serif" font-size="12.5" font-weight="500" text-anchor="middle">Avião: Jaguaruna (JJG) ou Florianópolis (FLN)</text>
+    <text x="234" y="102" fill="#c9c2b2" font-family="'Montserrat', Arial, sans-serif" font-size="12" font-weight="500" text-anchor="middle">Ônibus: Rodoviária de Criciúma (Catarinense)</text>
+  </g>
+
+  <!-- Connector 1 -> 2 (Centered Pill) -->
+  <g transform="translate(90, 260)">
+    <rect x="0" y="0" width="340" height="32" rx="16" fill="#182115" stroke="#d4be8d" stroke-opacity="0.5" stroke-width="1.1"/>
+    <text x="170" y="20" fill="#e8dcbe" font-family="'Montserrat', Arial, sans-serif" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="0.8">VOO ~1H10  ·  OU ÔNIBUS NOTURNO</text>
+  </g>
+
+  <!-- ==================== PASSO 2: DESEMBARQUE SP ==================== -->
+  <g transform="translate(26, 304)">
+    <rect x="0" y="16" width="468" height="112" rx="12" fill="url(#cardSP)" stroke="#8f7748" stroke-opacity="0.45" stroke-width="1.2"/>
+    <rect x="174" y="3" width="120" height="24" rx="12" fill="#8f7748"/>
+    <text x="234" y="19" fill="#ffffff" font-family="'Montserrat', Arial, sans-serif" font-size="10.5" font-weight="800" text-anchor="middle" letter-spacing="1.2">PASSO 02</text>
+
+    <text x="234" y="54" fill="#f3e5be" font-family="'Cinzel', Georgia, serif" font-size="15" font-weight="700" text-anchor="middle" letter-spacing="1">DESEMBARQUE · SÃO PAULO (SP)</text>
+    <text x="234" y="80" fill="#ebe6da" font-family="'Montserrat', Arial, sans-serif" font-size="12.5" font-weight="500" text-anchor="middle">Congonhas (CGH) — 15 min até o Brooklin</text>
+    <text x="234" y="102" fill="#c9c2b2" font-family="'Montserrat', Arial, sans-serif" font-size="12" font-weight="500" text-anchor="middle">Guarulhos (GRU ~50 min) ou Tietê (~30 min)</text>
+  </g>
+
+  <!-- Connector 2 -> 3 (Centered Pill) -->
+  <g transform="translate(90, 450)">
+    <rect x="0" y="0" width="340" height="32" rx="16" fill="#182115" stroke="#d4be8d" stroke-opacity="0.5" stroke-width="1.1"/>
+    <text x="170" y="20" fill="#e8dcbe" font-family="'Montserrat', Arial, sans-serif" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="0.8">UBER / TÁXI / METRÔ  ·  ZONA SUL</text>
+  </g>
+
+  <!-- ==================== PASSO 3: HOTEL ==================== -->
+  <g transform="translate(26, 494)">
+    <rect x="0" y="16" width="468" height="112" rx="12" fill="url(#cardSP)" stroke="#8f7748" stroke-opacity="0.45" stroke-width="1.2"/>
+    <rect x="174" y="3" width="120" height="24" rx="12" fill="#8f7748"/>
+    <text x="234" y="19" fill="#ffffff" font-family="'Montserrat', Arial, sans-serif" font-size="10.5" font-weight="800" text-anchor="middle" letter-spacing="1.2">PASSO 03</text>
+
+    <text x="234" y="54" fill="#f3e5be" font-family="'Cinzel', Georgia, serif" font-size="15" font-weight="700" text-anchor="middle" letter-spacing="1">HOTEL &amp; PREPARATIVOS</text>
+    <text x="234" y="80" fill="#ebe6da" font-family="'Montserrat', Arial, sans-serif" font-size="12.5" font-weight="500" text-anchor="middle">Hospedagem no Brooklin / Berrini / Campo Belo</text>
+    <text x="234" y="102" fill="#c9c2b2" font-family="'Montserrat', Arial, sans-serif" font-size="12" font-weight="500" text-anchor="middle">Descanso e produção · Traje Esporte Fino</text>
+  </g>
+
+  <!-- Connector 3 -> 4 (Centered Pill) -->
+  <g transform="translate(90, 640)">
+    <rect x="0" y="0" width="340" height="32" rx="16" fill="#182115" stroke="#d4be8d" stroke-opacity="0.6" stroke-width="1.2"/>
+    <text x="170" y="20" fill="#f3e5be" font-family="'Montserrat', Arial, sans-serif" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="0.8">UBER / CARRO  ·  5 A 15 MIN ATÉ O LOCAL</text>
+  </g>
+
+  <!-- ==================== PASSO 4: DESTINO FINAL ==================== -->
+  <g transform="translate(26, 684)">
+    <rect x="0" y="16" width="468" height="132" rx="14" fill="url(#destSP)" stroke="#d4be8d" stroke-width="1.8"/>
+    <rect x="159" y="2" width="150" height="26" rx="13" fill="#c9a86a"/>
+    <text x="234" y="19" fill="#182115" font-family="'Montserrat', Arial, sans-serif" font-size="10.5" font-weight="800" text-anchor="middle" letter-spacing="1.2">DESTINO FINAL</text>
+
+    <text x="234" y="56" fill="#f3e5be" font-family="'Cinzel', Georgia, serif" font-size="16" font-weight="700" text-anchor="middle" letter-spacing="1.2">DOMANI BY PREMIUM</text>
+    <text x="234" y="80" fill="#d4be8d" font-family="'Montserrat', Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="0.6">08 DE MAIO DE 2027 · SÁBADO · 18H00</text>
+    <text x="234" y="104" fill="#ebe6da" font-family="'Montserrat', Arial, sans-serif" font-size="12" font-weight="500" text-anchor="middle">Rua José Otaviano Soares, 54 · Brooklin - SP</text>
+    <text x="234" y="126" fill="#c9c2b2" font-family="'Montserrat', Arial, sans-serif" font-size="12" font-weight="500" text-anchor="middle">Entrada às 17h30 · Recepção às 18h00</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="260" y="858" fill="#8d9983" font-family="'Montserrat', Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle" letter-spacing="1.5">SHARON &amp; CARLOS  ·  GUIA DE VIAGEM 2027</text>
+</svg>

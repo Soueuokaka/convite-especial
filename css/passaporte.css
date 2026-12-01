@@ -351,13 +351,16 @@ p, li {
 .passport-cover-card {
   width: min(92vw, 420px);
   min-height: 580px;
-  background: linear-gradient(145deg, #3c4530 0%, #272d01 65%, #1d2208 100%);
+  background-color: #2c3518;
+  background-image:
+    linear-gradient(145deg, rgba(60, 69, 48, 0.88) 0%, rgba(39, 45, 1, 0.90) 65%, rgba(29, 34, 8, 0.92) 100%),
+    url('../assets/passaporte/paper-texture-seamless.jpg?v=20270543');
+  background-size: cover, 600px auto;
+  background-repeat: no-repeat, repeat;
+  background-blend-mode: normal;
   border-radius: 14px 22px 22px 14px;
-  border: 1px solid rgba(243, 238, 228, 0.28);
-  box-shadow:
-    -8px 0 0 #141806,
-    0 28px 60px rgba(0, 0, 0, 0.7),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  border: none;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
   padding: 40px 30px 36px;
   display: flex;
   flex-direction: column;
@@ -370,23 +373,9 @@ p, li {
   transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.75s ease;
 }
 
-.passport-cover-card::before {
-  content: '';
-  position: absolute;
-  top: 12px;
-  bottom: 12px;
-  left: 12px;
-  width: 2px;
-  border-left: 1px dashed rgba(243, 238, 228, 0.22);
-}
-
+.passport-cover-card::before,
 .passport-cover-card::after {
-  content: '';
-  position: absolute;
-  inset: 10px 10px 10px 20px;
-  border: 1px solid rgba(243, 238, 228, 0.16);
-  border-radius: 6px 14px 14px 6px;
-  pointer-events: none;
+  display: none;
 }
 
 .passport-gate.is-opening .passport-cover-card {
@@ -426,9 +415,14 @@ p, li {
 
 .passport-cover__map {
   width: 100%;
+  max-width: 290px;
   height: auto;
-  opacity: 0.9;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+  object-fit: contain;
+  opacity: 0.72;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 50%, transparent 96%);
+  mask-image: radial-gradient(ellipse at center, #000 50%, transparent 96%);
+  filter: contrast(0.95) brightness(1.06) blur(0.2px);
 }
 
 .passport-cover__compass {
@@ -592,10 +586,13 @@ p, li {
 .manual-top-section,
 .rsvp-boarding-form {
   background-color: var(--cream-paper);
-  background-image: url('../assets/passaporte/leaf-watermark.svg');
-  background-repeat: no-repeat;
-  background-position: right -24px bottom -24px;
-  background-size: 260px 260px;
+  background-image:
+    url('../assets/passaporte/leaf-watermark.svg'),
+    url('../assets/passaporte/paper-texture-seamless.jpg?v=20270543');
+  background-repeat: no-repeat, repeat;
+  background-position: right -24px bottom -24px, center;
+  background-size: 260px 260px, 600px auto;
+  background-blend-mode: normal, multiply;
   box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38);
 }
 
@@ -2469,7 +2466,7 @@ p, li {
   margin: 0 auto 20px;
 }
 
-/* Caixa Vermelha com Texto Branco Destacando o Prazo de 30 de Novembro de 2026 */
+/* Caixa Vermelha com Texto Branco Destacando o Prazo de 15 de Março de 2026 */
 .rsvp-deadline-alert {
   background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
   color: #ffffff;
@@ -2829,6 +2826,7 @@ p, li {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 8px;
   background: var(--cream-paper);
   color: var(--ink-dark);
@@ -2836,10 +2834,12 @@ p, li {
   font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
-  padding: 9px 16px;
+  padding: 9px 18px;
   border-radius: 999px;
   margin-bottom: 18px;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  text-align: center;
+  line-height: 1.4;
 }
 
 .airplane-fuselage-wrap {
@@ -3158,4 +3158,305 @@ p, li {
 .reveal-up.is-visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+/* Indicador Vertical "ROLE PARA BAIXO" no canto do começo */
+.vertical-scroll-cue {
+  position: absolute;
+  right: 16px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 5;
+  pointer-events: none;
+  color: rgba(243, 238, 228, 0.72);
+  font-family: var(--font-sans, 'Montserrat', sans-serif);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.vertical-scroll-cue__text {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.vertical-scroll-cue__arrow {
+  font-size: 16px;
+  line-height: 1;
+  animation: scrollBounceDown 1.8s infinite ease-in-out;
+}
+
+@keyframes scrollBounceDown {
+  0%, 100% { transform: translateY(0); opacity: 0.65; }
+  50% { transform: translateY(6px); opacity: 1; }
+}
+
+/* ==========================================================================
+   ESTILOS DE IMPRESSÃO / SALVAR COMO PDF
+   ========================================================================== */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+  .pc-ambient-bg,
+  .audio-floating-btn,
+  .section-nav,
+  .gifts-mini-bar,
+  .btn-download-pdf,
+  .modal-backdrop,
+  .passport-gate,
+  .external-olive-footer {
+    display: none !important;
+  }
+  .passaporte-viewport {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .panel-block {
+    page-break-inside: avoid;
+    break-inside: avoid;
+    margin-bottom: 24px;
+    box-shadow: none !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+
+/* Rótulos Laterais Verticais ao lado do Globo 3D */
+.ticket-globe-stage {
+  position: relative;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 18px !important;
+  padding: 12px 6px 8px !important;
+}
+
+.ticket-globe-flank {
+  font-family: var(--font-heading, 'Cinzel', serif);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: #8f7748;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+  opacity: 0.92;
+  line-height: 1;
+}
+
+.ticket-globe-flank--left {
+  transform: rotate(180deg);
+}
+
+.ticket-globe-flank--right {
+  /* standard vertical-rl */
+}
+
+@media (max-width: 480px) {
+  .ticket-globe-stage {
+    gap: 10px !important;
+  }
+  .ticket-globe-flank {
+    font-size: 8.5px;
+    letter-spacing: 0.16em;
+  }
+}
+
+/* Item de Guia de Transporte em Largura Total e Centralizado */
+.guest-info-item--full {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  width: 100% !important;
+  gap: 10px !important;
+}
+
+.guest-info-item--full .guest-info-icon {
+  margin: 0 auto 4px !important;
+}
+
+.guest-info-item--full .guest-info-content {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.guest-info-item--full .guest-info-content > h3,
+.guest-info-item--full .guest-info-content > p {
+  text-align: center;
+}
+
+.transport-subcard {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-align: left;
+}
+
+/* Botões de Transporte Harmonizados e Coesos */
+.btn-transport-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  background: #3a4d31;
+  color: #ffffff !important;
+  text-decoration: none;
+  font-family: var(--font-heading, 'Cinzel', serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 12px 16px;
+  border-radius: 26px;
+  border: 1px solid rgba(212, 190, 141, 0.5);
+  box-shadow: 0 4px 14px rgba(28, 38, 24, 0.25);
+  transition: all 0.25s ease;
+  cursor: pointer;
+  box-sizing: border-box;
+  line-height: 1.3;
+  text-align: center;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.btn-transport-action:hover {
+  background: #2b3924;
+  color: #f3e5be !important;
+  border-color: #d4be8d;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(28, 38, 24, 0.38);
+}
+
+.btn-transport-action svg,
+.btn-transport-icon {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px;
+  min-height: 16px;
+  max-width: 16px;
+  max-height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.route-map-wrapper {
+  width: 100%;
+  max-width: 100%;
+  margin: 16px auto 20px !important;
+  display: flex;
+  justify-content: center;
+}
+
+.route-map-img {
+  width: 100%;
+  max-width: 450px;
+  margin: 0 auto;
+  height: auto;
+  display: block;
+  border-radius: 14px;
+  border: 1px solid rgba(212, 190, 141, 0.4);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+/* Botão iCasei Welcome */
+.btn-icasei-welcome:hover {
+  background: #4a613f !important;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(0,0,0,0.45) !important;
+}
+
+
+/* Mapa de Roteiro Visual Ilustrativo */
+.route-steps-flow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.route-step-node {
+  flex: 1;
+  min-width: 130px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.route-step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #3a4d31;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+.route-step-badge--gold {
+  background: #8f7748 !important;
+}
+.route-step-info strong {
+  display: block;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: #f5f2eb;
+  line-height: 1.3;
+}
+.route-step-info span {
+  display: block;
+  font-size: 11px;
+  color: rgba(245,242,235,0.7);
+  line-height: 1.35;
+}
+.route-step-arrow {
+  color: #d4be8d;
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+}
+@media (max-width: 600px) {
+  .route-steps-flow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .route-step-arrow {
+    transform: rotate(90deg);
+    align-self: center;
+    margin: -2px 0;
+  }
 }
